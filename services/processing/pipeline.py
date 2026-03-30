@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from packages import db
+from packages.segments import compute_activity_segments
 from packages.config import (
     DB_PATH,
     LAST_UPDATE_PATH,
@@ -188,58 +189,8 @@ def compute_pace_series(time: List[float], dist: List[float]) -> List[Optional[f
     return pace
 
 
-def sanitize_streams(time: List[float], dist: List[float]) -> Tuple[List[float], List[float]]:
-    out_time: List[float] = []
-    out_dist: List[float] = []
-    last_dist = -1.0
-    for t, d in zip(time, dist):
-        if t is None or d is None:
-            continue
-        try:
-            t_val = float(t)
-            d_val = float(d)
-        except (TypeError, ValueError):
-            continue
-        if d_val <= last_dist:
-            continue
-        out_time.append(t_val)
-        out_dist.append(d_val)
-        last_dist = d_val
-    return out_time, out_dist
-
-
-def best_segment_time(time: List[float], dist: List[float], target_m: float) -> Optional[float]:
-    if not time or not dist or len(time) != len(dist):
-        return None
-    n = len(time)
-    j = 0
-    best = None
-    for i in range(n):
-        if j < i:
-            j = i
-        start_d = dist[i]
-        while j < n and (dist[j] - start_d) < target_m:
-            j += 1
-        if j >= n:
-            break
-        dt = time[j] - time[i]
-        if dt <= 0:
-            continue
-        if best is None or dt < best:
-            best = dt
-    return best
-
-
-def compute_activity_segments(time: List[float], dist: List[float], targets: List[int]) -> Dict[int, float]:
-    clean_time, clean_dist = sanitize_streams(time, dist)
-    if not clean_time or not clean_dist:
-        return {}
-    out: Dict[int, float] = {}
-    for target in targets:
-        best = best_segment_time(clean_time, clean_dist, float(target))
-        if best is not None:
-            out[target] = best
-    return out
+# Segment bests (e.g. best rolling 5k) are computed via packages.segments to keep
+# behavior consistent between the pipeline and API endpoints.
 
 
 def smooth_pace(time: List[float], dist: List[float]) -> Tuple[List[Optional[float]], Optional[float]]:

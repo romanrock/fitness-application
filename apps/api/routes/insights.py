@@ -99,6 +99,112 @@ def _best_run_pb(conn, user_id: int, target_m: int, start_time_after: str | None
     return None
 
 
+def _stream_series(raw_json: str | None):
+    if not raw_json:
+        return None
+    try:
+        parsed = json.loads(raw_json)
+    except Exception:
+        return None
+    data = parsed.get("data")
+    if not isinstance(data, list):
+        return None
+    return data
+
+
+def _best_rolling_pb(conn, user_id: int, target_m: int, start_time_after: str | None = None):
+    """
+    Best rolling-effort PB for a target distance (meters).
+
+    Prefer segments_best(scope='activity') when present (pipeline-produced), else
+    compute from streams using the same rolling-window logic.
+    """
+    cur = conn.cursor()
+    clause = ""
+    params: list[object] = [user_id, target_m]
+    if start_time_after:
+        clause = " AND a.start_time >= ?"
+        params.append(start_time_after)
+
+    # If per-activity rolling segments exist, this is the canonical source.
+    cur.execute(
+        f"""
+        SELECT sb.time_s, sb.activity_id, sb.date
+        FROM segments_best sb
+        JOIN activities a ON a.activity_id = sb.activity_id
+        WHERE a.user_id = ?
+          AND lower(a.activity_type) = 'run'
+          AND sb.scope = 'activity'
+          AND sb.distance_m = ?
+          {clause}
+        ORDER BY sb.time_s ASC
+        LIMIT 1
+        """,
+        tuple(params),
+    )
+    row = cur.fetchone()
+    if row:
+        time_s, activity_id, date = row
+        return {"time_s": time_s, "activity_id": activity_id, "date": date}
+
+    # Fallback: compute from time/distance streams for candidate runs.
+    # We pull candidates from activities_calc because activities may not be populated in API-only mode.
+    calc_clause = ""
+    calc_params: list[object] = [user_id, float(target_m)]
+    if start_time_after:
+        calc_clause = " AND start_time >= ?"
+        calc_params.append(start_time_after)
+    cur.execute(
+        f"""
+        SELECT activity_id, start_time
+        FROM activities_calc
+        WHERE user_id = ?
+          AND lower(activity_type) = 'run'
+          AND distance_m IS NOT NULL
+          AND moving_s IS NOT NULL
+          AND moving_s > 0
+          AND distance_m >= ?
+          {calc_clause}
+        ORDER BY start_time DESC
+        """,
+        tuple(calc_params),
+    )
+    candidates = cur.fetchall()
+    if not candidates:
+        return None
+
+    from packages.segments import best_segment_time
+
+    best = None
+    for activity_id, start_time in candidates:
+        if not activity_id:
+            continue
+        cur.execute(
+            """
+            SELECT stream_type, raw_json
+            FROM streams_raw
+            WHERE user_id = ? AND activity_id = ? AND stream_type IN ('time', 'distance')
+            """,
+            (user_id, activity_id),
+        )
+        raw = {row[0]: row[1] for row in cur.fetchall()}
+        time_series = _stream_series(raw.get("time"))
+        dist_series = _stream_series(raw.get("distance"))
+        if not time_series or not dist_series:
+            continue
+        try:
+            time_series = [float(x) for x in time_series]
+            dist_series = [float(x) for x in dist_series]
+        except Exception:
+            continue
+        seg_time = best_segment_time(time_series, dist_series, float(target_m))
+        if seg_time is None:
+            continue
+        if best is None or seg_time < best["time_s"]:
+            best = {"time_s": seg_time, "activity_id": activity_id, "date": start_time}
+    return best
+
+
 def _predict_riegel_from_best_pace_activity(
     conn,
     user_id: int,
@@ -344,20 +450,20 @@ def insights(user=Depends(get_current_user)):
 
             # Fallback PBs from full runs if segments_best isn't populated (Postgres + API-only mode).
             if 5000 not in pb_all:
-                best_5k = _best_run_pb(conn, user["id"], 5000)
+                best_5k = _best_rolling_pb(conn, user["id"], 5000)
                 if best_5k:
                     pb_all[5000] = {
-                        "time_s": best_5k["moving_s"],
+                        "time_s": best_5k["time_s"],
                         "activity_id": best_5k["activity_id"],
-                        "date": best_5k["start_time"],
+                        "date": best_5k["date"],
                     }
             if 10000 not in pb_all:
-                best_10k = _best_run_pb(conn, user["id"], 10000)
+                best_10k = _best_rolling_pb(conn, user["id"], 10000)
                 if best_10k:
                     pb_all[10000] = {
-                        "time_s": best_10k["moving_s"],
+                        "time_s": best_10k["time_s"],
                         "activity_id": best_10k["activity_id"],
-                        "date": best_10k["start_time"],
+                        "date": best_10k["date"],
                     }
 
             cur.execute(
@@ -393,57 +499,21 @@ def insights(user=Depends(get_current_user)):
                         "moving_s": moving_s,
                     }
 
-            # Best 5K/10K in last 12 months (full activity bests).
+            # Best 5K/10K rolling efforts in last 12 months.
             best_12m: Dict[int, Dict[str, object]] = {}
-            cur.execute(
-                """
-                SELECT a.activity_id, a.start_time, c.distance_m, c.moving_s
-                FROM activities a
-                JOIN activities_calc c ON c.activity_id = a.activity_id
-                WHERE lower(a.activity_type) = 'run'
-                  AND a.user_id = ?
-                  AND a.start_time >= ?
-                  AND c.distance_m >= 5000
-                  AND c.moving_s > 0
-                """,
-                (user["id"], one_year_ago),
-            )
-            for activity_id, start_time, distance_m, moving_s in cur.fetchall():
-                dist = float(distance_m)
-                pace = moving_s / (dist / 1000)
-                if dist >= 5000:
-                    prev = best_12m.get(5000)
-                    if not prev or pace < prev["pace"]:  # type: ignore[index]
-                        best_12m[5000] = {
-                            "time_s": moving_s,
-                            "activity_id": activity_id,
-                            "date": start_time,
-                            "pace": pace,
-                        }
-                if dist >= 10000:
-                    prev = best_12m.get(10000)
-                    if not prev or pace < prev["pace"]:  # type: ignore[index]
-                        best_12m[10000] = {
-                            "time_s": moving_s,
-                            "activity_id": activity_id,
-                            "date": start_time,
-                            "pace": pace,
-                        }
-
-            # Prefer "true" 5k/10k runs when they exist.
-            best_5k_12m = _best_run_pb(conn, user["id"], 5000, one_year_ago)
+            best_5k_12m = _best_rolling_pb(conn, user["id"], 5000, one_year_ago)
             if best_5k_12m:
                 best_12m[5000] = {
-                    "time_s": best_5k_12m["moving_s"],
+                    "time_s": best_5k_12m["time_s"],
                     "activity_id": best_5k_12m["activity_id"],
-                    "date": best_5k_12m["start_time"],
+                    "date": best_5k_12m["date"],
                 }
-            best_10k_12m = _best_run_pb(conn, user["id"], 10000, one_year_ago)
+            best_10k_12m = _best_rolling_pb(conn, user["id"], 10000, one_year_ago)
             if best_10k_12m:
                 best_12m[10000] = {
-                    "time_s": best_10k_12m["moving_s"],
+                    "time_s": best_10k_12m["time_s"],
                     "activity_id": best_10k_12m["activity_id"],
-                    "date": best_10k_12m["start_time"],
+                    "date": best_10k_12m["date"],
                 }
 
             # Estimated bests from segment PBs (Riegel).

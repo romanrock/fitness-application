@@ -1,5 +1,7 @@
 from fastapi import APIRouter, Depends
 
+from packages.segments import best_segment_time
+
 from ..deps import get_current_user
 from ..schemas import ActivitySegmentsResponse, SegmentsBestResponse
 from ..utils import db_exists, get_db
@@ -21,31 +23,6 @@ def _stream_series(raw_json: str | None):
     if not isinstance(data, list):
         return None
     return data
-
-
-def _best_segment_time(time_s: list[float], dist_m: list[float], target_m: float) -> float | None:
-    # Sliding window on monotonic distance stream: O(n).
-    if not time_s or not dist_m:
-        return None
-    if len(time_s) != len(dist_m):
-        return None
-    n = len(time_s)
-    j = 0
-    best = None
-    for i in range(n):
-        if j < i:
-            j = i
-        start_d = dist_m[i]
-        while j < n and (dist_m[j] - start_d) < target_m:
-            j += 1
-        if j >= n:
-            break
-        dt = time_s[j] - time_s[i]
-        if dt <= 0:
-            continue
-        if best is None or dt < best:
-            best = dt
-    return best
 
 
 @router.get("/segments_best", response_model=SegmentsBestResponse)
@@ -115,7 +92,7 @@ def activity_segments(activity_id: str, user=Depends(get_current_user)):
             return {"segments": {}}
         out = {}
         for target in (400, 800, 1000, 1500, 3000, 5000, 10000):
-            best = _best_segment_time(time_series, dist_series, float(target))
+            best = best_segment_time(time_series, dist_series, float(target))
             if best is not None:
                 out[target] = best
         return {"segments": out}

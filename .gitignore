@@ -22,3 +22,10 @@ data/*.db-journal
 data/*.db-shm-wal
 data/*.db-shm*
 data/*.db-wal*
+
+# Terraform
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.backup
+infra/terraform/tfplan
+infra/terraform/terraform.tfvars
