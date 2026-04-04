@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from packages.db import get_db
+from packages import db
 
 REBUILD_SQL = """
 WITH RECURSIVE
@@ -101,13 +101,15 @@ LEFT JOIN mono m ON m.week = w.week AND m.user_id = w.user_id
 
 
 def rebuild():
-    with get_db() as conn:
-        cur = conn.cursor()
-        cur.execute("DELETE FROM metrics_weekly")
-        cur.execute(f"INSERT INTO metrics_weekly {REBUILD_SQL}")
-        count = cur.execute("SELECT COUNT(*) FROM metrics_weekly").fetchone()[0]
-        conn.commit()
-        print(f"metrics_weekly rebuilt: {count} rows")
+    conn = db.connect()
+    db.configure_connection(conn)
+    cur = conn.cursor()
+    cur.execute("DELETE FROM metrics_weekly")
+    cur.execute(f"INSERT INTO metrics_weekly {REBUILD_SQL}")
+    count = cur.execute("SELECT COUNT(*) FROM metrics_weekly").fetchone()[0]
+    conn.commit()
+    conn.close()
+    print(f"metrics_weekly rebuilt: {count} rows")
 
 
 if __name__ == "__main__":
