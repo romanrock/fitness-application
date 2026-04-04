@@ -76,7 +76,9 @@ def test_http_endpoints_live():
             assert summary.get("flat_pace_sec") is not None
 
             insights = fetch_json("http://127.0.0.1:8002/api/v1/insights")
-            assert "recovery_index_28d" in insights  # May be None with minimal fixture data
+            assert (
+                "recovery_index_28d" in insights
+            )  # May be None with minimal fixture data
 
             series = fetch_json(
                 "http://127.0.0.1:8002/api/v1/insights/series?metric=volume&weeks=12"
