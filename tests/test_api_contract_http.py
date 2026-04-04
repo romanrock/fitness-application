@@ -17,7 +17,6 @@ from tests.fixtures.build_fixture_db import build_fixture_db
 
 @pytest.fixture()
 def client():
-    root = Path(__file__).resolve().parents[1]
     with TemporaryDirectory() as tmpdir:
         db_path = Path(tmpdir) / "fixture.db"
         build_fixture_db(db_path)
