@@ -19,6 +19,9 @@ def _setup_db():
     importlib.reload(pipeline)
     pipeline.process()
 
+    from scripts.rebuild_metrics_weekly import rebuild
+    rebuild()
+
     import apps.api.routes.activities as activities
     import apps.api.routes.insights as insights
     importlib.reload(activities)

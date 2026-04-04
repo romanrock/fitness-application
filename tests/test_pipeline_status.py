@@ -20,5 +20,5 @@ def test_metrics_weekly_view_exists_or_skip():
         return
     with sqlite3.connect(DB_PATH) as conn:
         cur = conn.cursor()
-        cur.execute("SELECT name FROM sqlite_master WHERE type='view' AND name='metrics_weekly'")
+        cur.execute("SELECT name FROM sqlite_master WHERE (type='view' OR type='table') AND name='metrics_weekly'")
         assert cur.fetchone() is not None

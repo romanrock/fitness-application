@@ -46,6 +46,9 @@ def test_http_endpoints_live():
         importlib.reload(pipeline)
         pipeline.process()
 
+        from scripts.rebuild_metrics_weekly import rebuild
+        rebuild()
+
         env = os.environ.copy()
         proc = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "apps.api.main:app", "--port", "8002"],
