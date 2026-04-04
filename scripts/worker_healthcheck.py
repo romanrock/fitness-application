@@ -37,7 +37,9 @@ def main() -> int:
             if isinstance(finished_at, datetime.datetime):
                 finished_dt = finished_at
             else:
-                finished_dt = datetime.datetime.fromisoformat(str(finished_at).replace("Z", "+00:00"))
+                finished_dt = datetime.datetime.fromisoformat(
+                    str(finished_at).replace("Z", "+00:00")
+                )
         except Exception:
             print("Invalid finished_at")
             return 1

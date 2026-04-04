@@ -52,7 +52,9 @@ def job_runs(limit: int = Query(50, ge=1, le=500), user=Depends(get_current_user
 
 
 @router.get("/job_dead_letters", response_model=JobDeadLettersResponse)
-def job_dead_letters(limit: int = Query(50, ge=1, le=500), user=Depends(get_current_user)):
+def job_dead_letters(
+    limit: int = Query(50, ge=1, le=500), user=Depends(get_current_user)
+):
     if not db_exists():
         return {"db": "missing"}
     with get_db() as conn:

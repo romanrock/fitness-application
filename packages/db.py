@@ -122,7 +122,9 @@ class DBConnection:
 def connect() -> DBConnection:
     if is_postgres():
         if psycopg2 is None:
-            raise RuntimeError("psycopg2 is required for Postgres. Add psycopg2-binary.")
+            raise RuntimeError(
+                "psycopg2 is required for Postgres. Add psycopg2-binary."
+            )
         return DBConnection(psycopg2.connect(config.DB_URL), postgres=True)
     return DBConnection(sqlite3.connect(config.DB_PATH), postgres=False)
 

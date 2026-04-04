@@ -41,12 +41,15 @@ def test_http_endpoints_live():
         os.environ["FITNESS_API_PORT"] = "8002"
 
         import packages.config as config
+
         importlib.reload(config)
         import services.processing.pipeline as pipeline
+
         importlib.reload(pipeline)
         pipeline.process()
 
         from scripts.rebuild_metrics_weekly import rebuild
+
         rebuild()
 
         env = os.environ.copy()
@@ -64,7 +67,9 @@ def test_http_endpoints_live():
             weekly = fetch_json("http://127.0.0.1:8002/api/v1/weekly?limit=1")
             assert weekly.get("weekly")
 
-            activities = fetch_json("http://127.0.0.1:8002/api/v1/activities?type=run&limit=5")
+            activities = fetch_json(
+                "http://127.0.0.1:8002/api/v1/activities?type=run&limit=5"
+            )
             assert activities.get("activities")
 
             summary = fetch_json("http://127.0.0.1:8002/api/v1/activity/A1/summary")
@@ -73,7 +78,9 @@ def test_http_endpoints_live():
             insights = fetch_json("http://127.0.0.1:8002/api/v1/insights")
             assert insights.get("recovery_index_28d") is not None
 
-            series = fetch_json("http://127.0.0.1:8002/api/v1/insights/series?metric=volume&weeks=12")
+            series = fetch_json(
+                "http://127.0.0.1:8002/api/v1/insights/series?metric=volume&weeks=12"
+            )
             assert series.get("series")
 
             # Error model should be consistent

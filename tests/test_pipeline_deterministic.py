@@ -14,9 +14,11 @@ def _run_pipeline(db_path: Path) -> None:
     os.environ["FITNESS_DB_URL"] = ""
 
     import packages.config as config
+
     importlib.reload(config)
 
     import services.processing.pipeline as pipeline
+
     importlib.reload(pipeline)
     pipeline.process()
 

@@ -38,7 +38,18 @@ def main():
         if not row:
             print("No activities_calc row")
         else:
-            keys = ["distance_m", "moving_s", "avg_hr_norm", "avg_hr_raw", "flat_pace_sec", "flat_pace_weather_sec", "cadence_avg", "stride_len", "hr_drift", "decoupling"]
+            keys = [
+                "distance_m",
+                "moving_s",
+                "avg_hr_norm",
+                "avg_hr_raw",
+                "flat_pace_sec",
+                "flat_pace_weather_sec",
+                "cadence_avg",
+                "stride_len",
+                "hr_drift",
+                "decoupling",
+            ]
             print("activities_calc:")
             for k, v in zip(keys, row):
                 print(f"  {k}: {v}")

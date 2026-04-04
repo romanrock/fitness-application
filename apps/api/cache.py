@@ -5,7 +5,9 @@ from typing import Any, Callable, Dict, Optional, Tuple
 _cache: Dict[str, Tuple[float, Any, Optional[str]]] = {}
 
 
-def get_or_set(key: str, ttl_seconds: int, last_update: Optional[str], compute: Callable[[], Any]) -> Any:
+def get_or_set(
+    key: str, ttl_seconds: int, last_update: Optional[str], compute: Callable[[], Any]
+) -> Any:
     now = time.time()
     entry = _cache.get(key)
     if entry:

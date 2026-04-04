@@ -6,8 +6,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    venv = ROOT / ".venv" / ("Scripts" if sys.platform.startswith("win") else "bin") / (
-        "python.exe" if sys.platform.startswith("win") else "python"
+    venv = (
+        ROOT
+        / ".venv"
+        / ("Scripts" if sys.platform.startswith("win") else "bin")
+        / ("python.exe" if sys.platform.startswith("win") else "python")
     )
     py = str(venv) if venv.exists() else sys.executable
     cmd = [py, "-m", "pytest", "-q"]

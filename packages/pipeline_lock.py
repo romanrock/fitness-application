@@ -88,7 +88,9 @@ def pipeline_lock() -> Iterator[bool]:
     except ValueError:
         pass
     try:
-        delay = float(os.getenv("FITNESS_PIPELINE_LOCK_RETRY_SEC", str(DEFAULT_DELAY_SEC)))
+        delay = float(
+            os.getenv("FITNESS_PIPELINE_LOCK_RETRY_SEC", str(DEFAULT_DELAY_SEC))
+        )
     except ValueError:
         pass
 

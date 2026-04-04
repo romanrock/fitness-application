@@ -66,7 +66,9 @@ def main():
     with db.connect() as conn:
         db.configure_connection(conn)
         already = applied_migrations(conn)
-        pending = sorted(p for p in MIGRATIONS_DIR.glob("*.sql") if p.name not in already)
+        pending = sorted(
+            p for p in MIGRATIONS_DIR.glob("*.sql") if p.name not in already
+        )
         if not pending:
             print("No pending migrations.")
             return

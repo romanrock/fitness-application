@@ -13,17 +13,21 @@ def _setup_db():
     os.environ["FITNESS_DB_PATH"] = str(db_path)
 
     import packages.config as config
+
     importlib.reload(config)
 
     import services.processing.pipeline as pipeline
+
     importlib.reload(pipeline)
     pipeline.process()
 
     from scripts.rebuild_metrics_weekly import rebuild
+
     rebuild()
 
     import apps.api.routes.activities as activities
     import apps.api.routes.insights as insights
+
     importlib.reload(activities)
     importlib.reload(insights)
 

@@ -1,4 +1,9 @@
-from apps.api.schemas import ActivitiesResponse, ActivitySeriesResponse, InsightsResponse, WeeklyResponse
+from apps.api.schemas import (
+    ActivitiesResponse,
+    ActivitySeriesResponse,
+    InsightsResponse,
+    WeeklyResponse,
+)
 
 
 def test_weekly_contract_accepts_empty():

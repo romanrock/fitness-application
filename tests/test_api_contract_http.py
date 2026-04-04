@@ -6,7 +6,12 @@ from tempfile import TemporaryDirectory
 import pytest
 from fastapi.testclient import TestClient
 
-from apps.api.schemas import ActivitiesResponse, InsightsResponse, InsightsSeriesResponse, WeeklyResponse
+from apps.api.schemas import (
+    ActivitiesResponse,
+    InsightsResponse,
+    InsightsSeriesResponse,
+    WeeklyResponse,
+)
 from tests.fixtures.build_fixture_db import build_fixture_db
 
 
@@ -22,12 +27,15 @@ def client():
         os.environ["FITNESS_AUTH_DISABLED"] = "1"
 
         import packages.config as config
+
         importlib.reload(config)
         import services.processing.pipeline as pipeline
+
         importlib.reload(pipeline)
         pipeline.process()
 
         import apps.api.main as api_main
+
         importlib.reload(api_main)
 
         with TestClient(api_main.app) as client:

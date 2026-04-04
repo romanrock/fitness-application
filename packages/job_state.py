@@ -238,7 +238,9 @@ def mark_stale_runs(conn, job_name: str, max_age_sec: int) -> int:
             if isinstance(started_at, datetime):
                 started_dt = started_at
             else:
-                started_dt = datetime.fromisoformat(str(started_at).replace("Z", "+00:00"))
+                started_dt = datetime.fromisoformat(
+                    str(started_at).replace("Z", "+00:00")
+                )
         except Exception:
             started_dt = now
         if (now - started_dt).total_seconds() > max_age_sec:

@@ -10,7 +10,9 @@ SKIP_TABLES = {"schema_migrations"}
 
 def list_tables(conn: sqlite3.Connection) -> list[str]:
     cur = conn.cursor()
-    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+    cur.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+    )
     tables = [r[0] for r in cur.fetchall() if r and r[0]]
     return sorted(t for t in tables if t not in SKIP_TABLES)
 
@@ -30,9 +32,13 @@ def export_table(conn: sqlite3.Connection, table: str, out_path: Path) -> int:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Export SQLite tables to CSV (one file per table).")
+    p = argparse.ArgumentParser(
+        description="Export SQLite tables to CSV (one file per table)."
+    )
     p.add_argument("--sqlite-path", default="./data/fitness.db")
-    p.add_argument("--out-dir", default=None, help="Defaults to ./data/sqlite_export_<timestamp>/")
+    p.add_argument(
+        "--out-dir", default=None, help="Defaults to ./data/sqlite_export_<timestamp>/"
+    )
     args = p.parse_args()
 
     sqlite_path = Path(args.sqlite_path).expanduser().resolve()
@@ -40,7 +46,9 @@ def main() -> None:
         raise SystemExit(f"SQLite DB not found: {sqlite_path}")
 
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out_dir = Path(args.out_dir) if args.out_dir else Path("./data") / f"sqlite_export_{ts}"
+    out_dir = (
+        Path(args.out_dir) if args.out_dir else Path("./data") / f"sqlite_export_{ts}"
+    )
     out_dir = out_dir.expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -64,4 +72,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

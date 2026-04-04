@@ -24,7 +24,14 @@ def test_openapi_schema_has_core_components():
     assert paths
     for path, ops in paths.items():
         assert isinstance(ops, dict)
-        assert any(method in ops for method in ("get", "post", "put", "delete", "patch")), path
+        assert any(
+            method in ops for method in ("get", "post", "put", "delete", "patch")
+        ), path
     components = schema.get("components", {}).get("schemas", {})
-    for name in ("ActivitiesResponse", "WeeklyResponse", "InsightsResponse", "InsightsSeriesResponse"):
+    for name in (
+        "ActivitiesResponse",
+        "WeeklyResponse",
+        "InsightsResponse",
+        "InsightsSeriesResponse",
+    ):
         assert name in components

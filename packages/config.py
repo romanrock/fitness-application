@@ -13,14 +13,18 @@ if load_dotenv:
 
 DB_URL = os.getenv("FITNESS_DB_URL")
 DB_PATH = Path(os.getenv("FITNESS_DB_PATH", ROOT / "data" / "fitness.db"))
-LAST_UPDATE_PATH = Path(os.getenv("FITNESS_LAST_UPDATE_PATH", ROOT / "data" / "last_update.json"))
+LAST_UPDATE_PATH = Path(
+    os.getenv("FITNESS_LAST_UPDATE_PATH", ROOT / "data" / "last_update.json")
+)
 API_HOST = os.getenv("FITNESS_API_HOST", "127.0.0.1")
 API_PORT = int(os.getenv("FITNESS_API_PORT", "8000"))
 WEB_PORT = int(os.getenv("FITNESS_WEB_PORT", "8788"))
 REFRESH_SECONDS = int(os.getenv("FITNESS_REFRESH_SECONDS", "3600"))
 SYNC_ON_OPEN_SECONDS = int(os.getenv("FITNESS_SYNC_ON_OPEN_SECONDS", "900"))
 RUN_MODE = os.getenv("RUN_MODE", "dev").lower()
-STRAVA_LOCAL_PATH = Path(os.getenv("STRAVA_LOCAL_PATH", ROOT.parent / "strava-local-ingest"))
+STRAVA_LOCAL_PATH = Path(
+    os.getenv("STRAVA_LOCAL_PATH", ROOT.parent / "strava-local-ingest")
+)
 RUN_STRAVA_SYNC = os.getenv("RUN_STRAVA_SYNC", "1") == "1"
 STRAVA_API_ENABLED = os.getenv("STRAVA_API_ENABLED", "0") == "1"
 STRAVA_CLIENT_ID = os.getenv("STRAVA_CLIENT_ID")
@@ -28,13 +32,15 @@ STRAVA_CLIENT_SECRET = os.getenv("STRAVA_CLIENT_SECRET")
 STRAVA_REFRESH_TOKEN = os.getenv("STRAVA_REFRESH_TOKEN")
 STRAVA_ACCESS_TOKEN = os.getenv("STRAVA_ACCESS_TOKEN")
 STRAVA_EXPIRES_AT = os.getenv("STRAVA_EXPIRES_AT")
-WEATHER_API_ENABLED = os.getenv(
-    "FITNESS_WEATHER_API_ENABLED", "1" if STRAVA_API_ENABLED else "0"
-) == "1"
+WEATHER_API_ENABLED = (
+    os.getenv("FITNESS_WEATHER_API_ENABLED", "1" if STRAVA_API_ENABLED else "0") == "1"
+)
 JWT_SECRET = os.getenv("FITNESS_JWT_SECRET", "dev-secret")
 JWT_ALG = os.getenv("FITNESS_JWT_ALG", "HS256")
 JWT_EXP_MINUTES = int(os.getenv("FITNESS_JWT_EXP_MINUTES", "60"))
-AUTH_DISABLED = os.getenv("FITNESS_AUTH_DISABLED", "1" if RUN_MODE == "dev" else "0") == "1"
+AUTH_DISABLED = (
+    os.getenv("FITNESS_AUTH_DISABLED", "1" if RUN_MODE == "dev" else "0") == "1"
+)
 AUTH_LOGIN_IP_LIMIT = int(os.getenv("FITNESS_AUTH_LOGIN_IP_LIMIT", "20"))
 AUTH_LOGIN_USER_LIMIT = int(os.getenv("FITNESS_AUTH_LOGIN_USER_LIMIT", "5"))
 AUTH_LOGIN_WINDOW_SEC = int(os.getenv("FITNESS_AUTH_LOGIN_WINDOW_SEC", "900"))

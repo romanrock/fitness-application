@@ -3,6 +3,7 @@
 Called by the ingestion pipeline after each run. Replaces the old VIEW
 with a TABLE for faster query performance (<5ms vs ~200ms).
 """
+
 import sys
 from pathlib import Path
 

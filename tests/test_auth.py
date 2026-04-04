@@ -1,4 +1,3 @@
-import json
 import sqlite3
 from pathlib import Path
 
@@ -37,5 +36,7 @@ def test_users_table_exists_or_create():
             """
         )
         cur = conn.cursor()
-        cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='users'")
+        cur.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='users'"
+        )
         assert cur.fetchone() is not None

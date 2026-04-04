@@ -19,7 +19,14 @@ from ..schemas import (
     SummaryResponse,
     WeeklyResponse,
 )
-from ..utils import build_date_filter, db_exists, decode_polyline, dict_rows, get_last_update, get_db
+from ..utils import (
+    build_date_filter,
+    db_exists,
+    decode_polyline,
+    dict_rows,
+    get_last_update,
+    get_db,
+)
 
 
 router_public = APIRouter()
@@ -37,13 +44,19 @@ def stats(user=Depends(get_current_user)):
         return {"db": "missing"}
     with get_db() as conn:
         cur = conn.cursor()
-        cur.execute("SELECT COUNT(*) FROM activities_raw WHERE user_id=?", (user["id"],))
+        cur.execute(
+            "SELECT COUNT(*) FROM activities_raw WHERE user_id=?", (user["id"],)
+        )
         activities = cur.fetchone()[0]
         cur.execute("SELECT COUNT(*) FROM streams_raw WHERE user_id=?", (user["id"],))
         streams = cur.fetchone()[0]
         cur.execute("SELECT COUNT(*) FROM weather_raw WHERE user_id=?", (user["id"],))
         weather = cur.fetchone()[0]
-        return {"activities_raw": activities, "streams_raw": streams, "weather_raw": weather}
+        return {
+            "activities_raw": activities,
+            "streams_raw": streams,
+            "weather_raw": weather,
+        }
 
 
 @router_public.get("/weekly", response_model=WeeklyResponse)
@@ -123,7 +136,9 @@ def activities(
 
 
 @router_api.get("/activity_totals", response_model=ActivityTotalsResponse)
-def activity_totals(start: str | None = None, end: str | None = None, user=Depends(get_current_user)):
+def activity_totals(
+    start: str | None = None, end: str | None = None, user=Depends(get_current_user)
+):
     if not db_exists():
         return {"db": "missing"}
     last_update = get_last_update()
@@ -204,7 +219,12 @@ def activity_detail(activity_id: str, user=Depends(get_current_user)):
 
 
 @router_public.get("/activity/{activity_id}/streams", response_model=StreamsResponse)
-def activity_streams(activity_id: str, types: str = "time,distance,heartrate,cadence,altitude", downsample: int = 1, user=Depends(get_current_user)):
+def activity_streams(
+    activity_id: str,
+    types: str = "time,distance,heartrate,cadence,altitude",
+    downsample: int = 1,
+    user=Depends(get_current_user),
+):
     if not db_exists():
         return {"db": "missing"}
     want = {t.strip() for t in types.split(",") if t.strip()}
@@ -257,7 +277,9 @@ def activity_laps(activity_id: str, lap_m: int = 1000, user=Depends(get_current_
         try:
             dist = json.loads(dist_row[0]).get("data", [])
             time_stream = json.loads(time_row[0]).get("data", [])
-            alt = json.loads(alt_row[0]).get("data", []) if alt_row and alt_row[0] else []
+            alt = (
+                json.loads(alt_row[0]).get("data", []) if alt_row and alt_row[0] else []
+            )
         except json.JSONDecodeError:
             return {"laps": []}
         if not dist or not time_stream or len(dist) != len(time_stream):
@@ -424,7 +446,9 @@ def activity_summary(activity_id: str, user=Depends(get_current_user)):
             calories = round((distance_m / 1000) * weight_kg)
         max_hr = raw.get("max_heartrate")
 
-        avg_pace_sec = (moving_s / (distance_m / 1000)) if moving_s and distance_m else None
+        avg_pace_sec = (
+            (moving_s / (distance_m / 1000)) if moving_s and distance_m else None
+        )
         best_pace_sec = None
         if pace_smooth_json:
             try:
@@ -450,11 +474,41 @@ def activity_summary(activity_id: str, user=Depends(get_current_user)):
                     return (v / total) * 100 if total else None
 
                 hr_zones = [
-                    {"zone": 1, "low": z1_lo, "high": z2_lo, "seconds": hr_z1_s, "pct": pct(hr_z1_s or 0)},
-                    {"zone": 2, "low": z2_lo, "high": z3_lo, "seconds": hr_z2_s, "pct": pct(hr_z2_s or 0)},
-                    {"zone": 3, "low": z3_lo, "high": z4_lo, "seconds": hr_z3_s, "pct": pct(hr_z3_s or 0)},
-                    {"zone": 4, "low": z4_lo, "high": z5_lo, "seconds": hr_z4_s, "pct": pct(hr_z4_s or 0)},
-                    {"zone": 5, "low": z5_lo, "high": hr_max_used, "seconds": hr_z5_s, "pct": pct(hr_z5_s or 0)},
+                    {
+                        "zone": 1,
+                        "low": z1_lo,
+                        "high": z2_lo,
+                        "seconds": hr_z1_s,
+                        "pct": pct(hr_z1_s or 0),
+                    },
+                    {
+                        "zone": 2,
+                        "low": z2_lo,
+                        "high": z3_lo,
+                        "seconds": hr_z2_s,
+                        "pct": pct(hr_z2_s or 0),
+                    },
+                    {
+                        "zone": 3,
+                        "low": z3_lo,
+                        "high": z4_lo,
+                        "seconds": hr_z3_s,
+                        "pct": pct(hr_z3_s or 0),
+                    },
+                    {
+                        "zone": 4,
+                        "low": z4_lo,
+                        "high": z5_lo,
+                        "seconds": hr_z4_s,
+                        "pct": pct(hr_z4_s or 0),
+                    },
+                    {
+                        "zone": 5,
+                        "low": z5_lo,
+                        "high": hr_max_used,
+                        "seconds": hr_z5_s,
+                        "pct": pct(hr_z5_s or 0),
+                    },
                 ]
 
         return {
@@ -481,8 +535,12 @@ def activity_summary(activity_id: str, user=Depends(get_current_user)):
         }
 
 
-@router_public.get("/activity/{activity_id}/series", response_model=ActivitySeriesResponse)
-def activity_series(activity_id: str, downsample: int = 5, user=Depends(get_current_user)):
+@router_public.get(
+    "/activity/{activity_id}/series", response_model=ActivitySeriesResponse
+)
+def activity_series(
+    activity_id: str, downsample: int = 5, user=Depends(get_current_user)
+):
     if not db_exists():
         return {"db": "missing"}
     with get_db() as conn:
@@ -579,8 +637,14 @@ def activity_series(activity_id: str, downsample: int = 5, user=Depends(get_curr
         out = {
             "time": out_time,
             "pace": (pace_smooth[::downsample] if pace_smooth else []),
-            "hr": (hr_smooth if hr_smooth else (hr_norm if hr_norm else hr))[::downsample] if (hr_smooth or hr_norm or hr) else [],
-            "cadence": (cadence_smooth if cadence_smooth else cad)[::downsample] if (cadence_smooth or cad) else [],
+            "hr": (hr_smooth if hr_smooth else (hr_norm if hr_norm else hr))[
+                ::downsample
+            ]
+            if (hr_smooth or hr_norm or hr)
+            else [],
+            "cadence": (cadence_smooth if cadence_smooth else cad)[::downsample]
+            if (cadence_smooth or cad)
+            else [],
             "elevation": alt[::downsample] if alt else [],
         }
 
@@ -614,7 +678,7 @@ def activity_series(activity_id: str, downsample: int = 5, user=Depends(get_curr
             for i, d in enumerate(distances):
                 while start_idx < i and distances[start_idx] < d - window_m:
                     start_idx += 1
-                window = [v for v in values[start_idx:i + 1] if v is not None]
+                window = [v for v in values[start_idx : i + 1] if v is not None]
                 out_vals.append(sum(window) / len(window) if window else values[i])
             return out_vals
 
@@ -623,8 +687,12 @@ def activity_series(activity_id: str, downsample: int = 5, user=Depends(get_curr
         return {"series": out}
 
 
-@router_public.get("/activity/{activity_id}/route", response_model=ActivityRouteResponse)
-def activity_route(activity_id: str, downsample: int = 5, user=Depends(get_current_user)):
+@router_public.get(
+    "/activity/{activity_id}/route", response_model=ActivityRouteResponse
+)
+def activity_route(
+    activity_id: str, downsample: int = 5, user=Depends(get_current_user)
+):
     if not db_exists():
         return {"db": "missing"}
     with get_db() as conn:

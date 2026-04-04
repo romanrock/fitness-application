@@ -47,7 +47,9 @@ def run_pipeline_once():
             logger.info("Pipeline lock active; skipping ingestion run.")
             return
         if not db.db_exists():
-            subprocess.run([sys.executable, str(ROOT / "scripts" / "init_db.py")], check=True)
+            subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "init_db.py")], check=True
+            )
         ok = run_ingestion_pipeline(use_lock=False)
         if not ok:
             raise subprocess.CalledProcessError(1, ["fitness_pipeline"])
@@ -95,7 +97,13 @@ def _should_skip_for_cooldown() -> bool:
     return False
 
 
-def _record_job_state(success: bool, error: str | None, attempts: int, started_at: datetime, finished_at: datetime) -> None:
+def _record_job_state(
+    success: bool,
+    error: str | None,
+    attempts: int,
+    started_at: datetime,
+    finished_at: datetime,
+) -> None:
     if not db.db_exists():
         return
     with db.connect() as conn:
@@ -110,7 +118,10 @@ def _record_job_state(success: bool, error: str | None, attempts: int, started_a
         else:
             consecutive_failures += 1
             if consecutive_failures >= PIPELINE_FAIL_THRESHOLD:
-                cooldown_until = (datetime.now(timezone.utc) + timedelta(seconds=PIPELINE_COOLDOWN_SEC)).isoformat()
+                cooldown_until = (
+                    datetime.now(timezone.utc)
+                    + timedelta(seconds=PIPELINE_COOLDOWN_SEC)
+                ).isoformat()
                 record_dead_letter(conn, "pipeline", error, attempts, status)
         update_job_state(
             conn,
@@ -156,7 +167,11 @@ def schedule_pipeline(stop_event: threading.Event):
                 )
         with job_run_context(run_id) if run_id else nullcontext():
             _record_job_state(success, error, attempts, started_at, finished_at)
-            logger.info("Pipeline run finished status=%s attempts=%s", "ok" if success else "error", attempts)
+            logger.info(
+                "Pipeline run finished status=%s attempts=%s",
+                "ok" if success else "error",
+                attempts,
+            )
         for _ in range(REFRESH_SECONDS):
             if stop_event.is_set():
                 return
@@ -198,7 +213,11 @@ def manual_trigger(stop_event: threading.Event):
                     )
             with job_run_context(run_id) if run_id else nullcontext():
                 _record_job_state(success, error, attempts, started_at, finished_at)
-                logger.info("Manual pipeline run finished status=%s attempts=%s", "ok" if success else "error", attempts)
+                logger.info(
+                    "Manual pipeline run finished status=%s attempts=%s",
+                    "ok" if success else "error",
+                    attempts,
+                )
 
 
 def main():

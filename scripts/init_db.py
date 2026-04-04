@@ -7,6 +7,7 @@ if str(ROOT) not in sys.path:
 
 from packages import db
 
+
 def main() -> None:
     schema = db.schema_path()
     if not schema.exists():

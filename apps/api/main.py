@@ -34,7 +34,9 @@ logger = logging.getLogger("fitness.api")
 app = FastAPI(title="Fitness Platform API")
 
 
-def format_error(code: str, message: str, request_id: str | None = None, details: dict | None = None):
+def format_error(
+    code: str, message: str, request_id: str | None = None, details: dict | None = None
+):
     payload = {"error": {"code": code, "message": message, "request_id": request_id}}
     if details:
         payload["error"]["details"] = details
@@ -77,19 +79,31 @@ async def request_logging(request: Request, call_next):
         return response
     except Exception:
         duration_ms = (time.perf_counter() - start) * 1000
-        logger.exception("request_error %s %s %.1fms", request.method, request.url.path, duration_ms)
+        logger.exception(
+            "request_error %s %s %.1fms", request.method, request.url.path, duration_ms
+        )
         raise
     finally:
         duration_ms = (time.perf_counter() - start) * 1000
         status_code = getattr(response, "status_code", "ERR")
         inc("http_requests_total")
-        inc(f"http_requests_total{{path=\"{request.url.path}\",status=\"{status_code}\"}}")
+        inc(f'http_requests_total{{path="{request.url.path}",status="{status_code}"}}')
         observe("http_request_duration_seconds", duration_ms / 1000.0)
-        observe(f"http_request_duration_seconds{{path=\"{request.url.path}\"}}", duration_ms / 1000.0)
-        logger.info("%s %s -> %s %.1fms", request.method, request.url.path, status_code, duration_ms)
+        observe(
+            f'http_request_duration_seconds{{path="{request.url.path}"}}',
+            duration_ms / 1000.0,
+        )
+        logger.info(
+            "%s %s -> %s %.1fms",
+            request.method,
+            request.url.path,
+            status_code,
+            duration_ms,
+        )
         request_id_var.reset(token)
         if response is not None:
             response.headers["x-request-id"] = request_id
+
 
 # Consistent error model
 @app.exception_handler(HTTPException)
@@ -98,14 +112,21 @@ async def http_exception_handler(request: Request, exc: HTTPException):
     message = exc.detail if isinstance(exc.detail, str) else "Request failed"
     code = f"http_{exc.status_code}"
     details = exc.detail if isinstance(exc.detail, dict) else None
-    return JSONResponse(status_code=exc.status_code, content=format_error(code, message, req_id, details))
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=format_error(code, message, req_id, details),
+    )
 
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     req_id = request_id_var.get() or "-"
     logger.exception("unhandled_exception %s %s", request.method, request.url.path)
-    return JSONResponse(status_code=500, content=format_error("internal_error", "Internal server error", req_id))
+    return JSONResponse(
+        status_code=500,
+        content=format_error("internal_error", "Internal server error", req_id),
+    )
+
 
 # Public routes (unprefixed) + /api + /api/v1
 app.include_router(health_routes.router)

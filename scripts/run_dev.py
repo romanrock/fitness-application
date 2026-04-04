@@ -20,7 +20,10 @@ def log(message):
     line = f"[{timestamp}] {message}"
     print(line)
     LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    LOG_PATH.write_text((LOG_PATH.read_text() if LOG_PATH.exists() else "") + line + "\n", encoding="utf-8")
+    LOG_PATH.write_text(
+        (LOG_PATH.read_text() if LOG_PATH.exists() else "") + line + "\n",
+        encoding="utf-8",
+    )
 
 
 def run(cmd, cwd=None):
@@ -31,7 +34,9 @@ def run(cmd, cwd=None):
     if res.stderr:
         log(f"STDERR: {res.stderr.strip()}")
     if res.returncode != 0:
-        raise subprocess.CalledProcessError(res.returncode, cmd, output=res.stdout, stderr=res.stderr)
+        raise subprocess.CalledProcessError(
+            res.returncode, cmd, output=res.stdout, stderr=res.stderr
+        )
 
 
 def run_with_retry(cmd, cwd=None, retries=2, delay=3):
@@ -47,8 +52,11 @@ def run_with_retry(cmd, cwd=None, retries=2, delay=3):
 
 
 def venv_python():
-    venv = ROOT / ".venv" / ("Scripts" if sys.platform.startswith("win") else "bin") / (
-        "python.exe" if sys.platform.startswith("win") else "python"
+    venv = (
+        ROOT
+        / ".venv"
+        / ("Scripts" if sys.platform.startswith("win") else "bin")
+        / ("python.exe" if sys.platform.startswith("win") else "python")
     )
     return venv if venv.exists() else None
 
@@ -62,12 +70,17 @@ def ensure_venv():
     if not py:
         raise SystemExit("Virtualenv creation failed.")
     subprocess.run([str(py), "-m", "pip", "install", "--upgrade", "pip"], check=True)
-    subprocess.run([str(py), "-m", "pip", "install", "-r", str(ROOT / "requirements.txt")], check=True)
+    subprocess.run(
+        [str(py), "-m", "pip", "install", "-r", str(ROOT / "requirements.txt")],
+        check=True,
+    )
 
 
 def uvicorn_available(py):
     try:
-        subprocess.run([str(py), "-c", "import uvicorn"], check=True, capture_output=True)
+        subprocess.run(
+            [str(py), "-c", "import uvicorn"], check=True, capture_output=True
+        )
         return True
     except subprocess.CalledProcessError:
         return False
@@ -85,7 +98,17 @@ def start_api(py):
         # ingestion from the API process (avoids lock contention / confusing logs).
         env["FITNESS_RUN_INGEST_ON_START"] = "0"
     return subprocess.Popen(
-        [str(py), "-m", "uvicorn", "apps.api.main:app", *reload_flag, "--host", "0.0.0.0", "--port", str(API_PORT)],
+        [
+            str(py),
+            "-m",
+            "uvicorn",
+            "apps.api.main:app",
+            *reload_flag,
+            "--host",
+            "0.0.0.0",
+            "--port",
+            str(API_PORT),
+        ],
         cwd=str(ROOT),
         env=env,
     )
@@ -97,21 +120,18 @@ def start_vite():
     web_dir = ROOT / "apps" / "web"
     if not (web_dir / "node_modules").exists():
         subprocess.run(["npm", "install"], check=True, cwd=str(web_dir))
-    return subprocess.Popen([
-        "npm",
-        "run",
-        "dev",
-        "--",
-        "--port",
-        str(WEB_PORT)
-    ], cwd=str(web_dir))
+    return subprocess.Popen(
+        ["npm", "run", "dev", "--", "--port", str(WEB_PORT)], cwd=str(web_dir)
+    )
 
 
 def start_worker():
     if RUN_MODE == "prod":
         return None
     py = venv_python() or sys.executable
-    return subprocess.Popen([str(py), str(ROOT / "scripts" / "run_worker.py")], cwd=str(ROOT))
+    return subprocess.Popen(
+        [str(py), str(ROOT / "scripts" / "run_worker.py")], cwd=str(ROOT)
+    )
 
 
 def main():

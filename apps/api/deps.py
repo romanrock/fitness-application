@@ -24,19 +24,33 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(auth_sc
                 ("dev", dev_hash),
             )
             user_id = cur.lastrowid
-            for table in ("activities_raw", "streams_raw", "weather_raw", "activities", "activities_calc"):
-                cur.execute(f"UPDATE {table} SET user_id=? WHERE user_id IS NULL", (user_id,))
+            for table in (
+                "activities_raw",
+                "streams_raw",
+                "weather_raw",
+                "activities",
+                "activities_calc",
+            ):
+                cur.execute(
+                    f"UPDATE {table} SET user_id=? WHERE user_id IS NULL", (user_id,)
+                )
             conn.commit()
             return {"id": user_id, "username": "dev"}
     if not credentials:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing token")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing token"
+        )
     token = credentials.credentials
     try:
         payload = decode_token(token)
     except Exception:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
+        )
     user_id = payload.get("sub")
     username = payload.get("username")
     if not user_id:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
+        )
     return {"id": int(user_id), "username": username}

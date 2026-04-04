@@ -30,8 +30,14 @@ def init_error_reporting(service_name: str, enable_fastapi: bool = False) -> boo
 
     integrations = []
     if LoggingIntegration is not None:
-        integrations.append(LoggingIntegration(level=logging.INFO, event_level=logging.ERROR))
-    if enable_fastapi and FastApiIntegration is not None and StarletteIntegration is not None:
+        integrations.append(
+            LoggingIntegration(level=logging.INFO, event_level=logging.ERROR)
+        )
+    if (
+        enable_fastapi
+        and FastApiIntegration is not None
+        and StarletteIntegration is not None
+    ):
         integrations.extend([FastApiIntegration(), StarletteIntegration()])
 
     sentry_sdk.init(

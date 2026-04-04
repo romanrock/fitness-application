@@ -17,7 +17,12 @@ def run(cmd, cwd=None):
 
 
 def venv_python():
-    venv = ROOT / ".venv" / ("Scripts" if sys.platform.startswith("win") else "bin") / ("python.exe" if sys.platform.startswith("win") else "python")
+    venv = (
+        ROOT
+        / ".venv"
+        / ("Scripts" if sys.platform.startswith("win") else "bin")
+        / ("python.exe" if sys.platform.startswith("win") else "python")
+    )
     return venv if venv.exists() else None
 
 
@@ -30,12 +35,17 @@ def ensure_venv():
     if not py:
         raise SystemExit("Virtualenv creation failed.")
     subprocess.run([str(py), "-m", "pip", "install", "--upgrade", "pip"], check=True)
-    subprocess.run([str(py), "-m", "pip", "install", "-r", str(ROOT / "requirements.txt")], check=True)
+    subprocess.run(
+        [str(py), "-m", "pip", "install", "-r", str(ROOT / "requirements.txt")],
+        check=True,
+    )
 
 
 def uvicorn_available(py):
     try:
-        subprocess.run([str(py), "-c", "import uvicorn"], check=True, capture_output=True)
+        subprocess.run(
+            [str(py), "-c", "import uvicorn"], check=True, capture_output=True
+        )
         return True
     except subprocess.CalledProcessError:
         return False
@@ -47,7 +57,17 @@ def start_api(py):
         return None
     reload_flag = ["--reload"] if RUN_MODE != "prod" else []
     return subprocess.Popen(
-        [str(py), "-m", "uvicorn", "apps.api.main:app", *reload_flag, "--host", "0.0.0.0", "--port", str(API_PORT)],
+        [
+            str(py),
+            "-m",
+            "uvicorn",
+            "apps.api.main:app",
+            *reload_flag,
+            "--host",
+            "0.0.0.0",
+            "--port",
+            str(API_PORT),
+        ],
         cwd=str(ROOT),
     )
 
@@ -59,6 +79,7 @@ def start_web():
         [sys.executable, "-m", "http.server", str(WEB_PORT)],
         cwd=str(ROOT / "apps" / "web"),
     )
+
 
 def run_pipeline():
     py = venv_python() or sys.executable
@@ -88,6 +109,7 @@ def schedule_pipeline(stop_event: threading.Event, interval_seconds: int = 3600)
                 return
             time.sleep(1)
 
+
 def manual_trigger(stop_event: threading.Event):
     while not stop_event.is_set():
         try:
@@ -115,7 +137,9 @@ def main():
 
     py = venv_python() or sys.executable
     print("Note: scripts/run_pipeline.py is a legacy all-in-one runner.")
-    print("Preferred: scripts/run_api.py + scripts/run_worker.py (or scripts/run_dev.py for dev).")
+    print(
+        "Preferred: scripts/run_api.py + scripts/run_worker.py (or scripts/run_dev.py for dev)."
+    )
 
     api = start_api(py)
     web = start_web()

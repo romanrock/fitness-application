@@ -43,7 +43,9 @@ def main():
         row = cur.fetchone()
         if row:
             user_id = row[0]
-            cur.execute("UPDATE users SET password_hash=? WHERE id=?", (pw_hash, user_id))
+            cur.execute(
+                "UPDATE users SET password_hash=? WHERE id=?", (pw_hash, user_id)
+            )
         else:
             cur.execute(
                 "INSERT INTO users(username, password_hash) VALUES(?,?)",
@@ -51,11 +53,21 @@ def main():
             )
             user_id = cur.lastrowid
         if args.assign_existing:
-            conn.execute("UPDATE activities_raw SET user_id=? WHERE user_id IS NULL", (user_id,))
-            conn.execute("UPDATE streams_raw SET user_id=? WHERE user_id IS NULL", (user_id,))
-            conn.execute("UPDATE weather_raw SET user_id=? WHERE user_id IS NULL", (user_id,))
-            conn.execute("UPDATE activities SET user_id=? WHERE user_id IS NULL", (user_id,))
-            conn.execute("UPDATE activities_calc SET user_id=? WHERE user_id IS NULL", (user_id,))
+            conn.execute(
+                "UPDATE activities_raw SET user_id=? WHERE user_id IS NULL", (user_id,)
+            )
+            conn.execute(
+                "UPDATE streams_raw SET user_id=? WHERE user_id IS NULL", (user_id,)
+            )
+            conn.execute(
+                "UPDATE weather_raw SET user_id=? WHERE user_id IS NULL", (user_id,)
+            )
+            conn.execute(
+                "UPDATE activities SET user_id=? WHERE user_id IS NULL", (user_id,)
+            )
+            conn.execute(
+                "UPDATE activities_calc SET user_id=? WHERE user_id IS NULL", (user_id,)
+            )
         conn.commit()
     print(f"User ready: {args.username} (id={user_id})")
 

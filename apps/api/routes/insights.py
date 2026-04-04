@@ -23,7 +23,14 @@ from ..schemas import (
     InsightsResponse,
     InsightsSeriesResponse,
 )
-from ..utils import compute_vdot, db_exists, get_db, get_last_update, linear_slope, week_key
+from ..utils import (
+    compute_vdot,
+    db_exists,
+    get_db,
+    get_last_update,
+    linear_slope,
+    week_key,
+)
 
 
 router = APIRouter()
@@ -69,8 +76,9 @@ def _best_run_in_distance_window(
           {clause}
         ORDER BY c.moving_s ASC
         LIMIT 1
-        """
-    , tuple(params))
+        """,
+        tuple(params),
+    )
     row = cur.fetchone()
     if not row:
         return None
@@ -83,7 +91,9 @@ def _best_run_in_distance_window(
     }
 
 
-def _best_run_pb(conn, user_id: int, target_m: int, start_time_after: str | None = None):
+def _best_run_pb(
+    conn, user_id: int, target_m: int, start_time_after: str | None = None
+):
     # Prefer runs whose total distance is very close to the target (avoid a fast 4.6k
     # being reported as a 5k PB, etc.). Fall back to wider ranges if needed.
     if target_m == 5000:
@@ -91,7 +101,10 @@ def _best_run_pb(conn, user_id: int, target_m: int, start_time_after: str | None
     elif target_m == 10000:
         windows = [(9900, 10200), (9800, 10300), (9700, 10300), (9000, 11000)]
     else:
-        windows = [(target_m * 0.98, target_m * 1.02), (target_m * 0.95, target_m * 1.05)]
+        windows = [
+            (target_m * 0.98, target_m * 1.02),
+            (target_m * 0.95, target_m * 1.05),
+        ]
     for lo, hi in windows:
         best = _best_run_in_distance_window(conn, user_id, lo, hi, start_time_after)
         if best:
@@ -112,7 +125,9 @@ def _stream_series(raw_json: str | None):
     return data
 
 
-def _best_rolling_pb(conn, user_id: int, target_m: int, start_time_after: str | None = None):
+def _best_rolling_pb(
+    conn, user_id: int, target_m: int, start_time_after: str | None = None
+):
     """
     Best rolling-effort PB for a target distance (meters).
 
@@ -286,9 +301,7 @@ def assistant_overview(user=Depends(get_current_user)):
             )
             rows = cur.fetchall() or []
             dist_7d_km = (rows[0][1] or 0) / 1000.0 if rows else 0.0
-            dist_28d_km = (
-                sum((r[1] or 0) for r in rows[:4]) / 1000.0 if rows else 0.0
-            )
+            dist_28d_km = sum((r[1] or 0) for r in rows[:4]) / 1000.0 if rows else 0.0
             pace_series = [r[2] for r in reversed(rows) if r[2] is not None]
             hr_series = [r[3] for r in reversed(rows) if r[3] is not None]
             pace_trend = linear_slope(pace_series) if pace_series else None
@@ -421,9 +434,15 @@ def insights(user=Depends(get_current_user)):
 
     def compute():
         now = time.time()
-        one_year_ago = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 365 * 24 * 3600))
-        days_28_ago = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 28 * 24 * 3600))
-        days_7_ago = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 7 * 24 * 3600))
+        one_year_ago = time.strftime(
+            "%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 365 * 24 * 3600)
+        )
+        days_28_ago = time.strftime(
+            "%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 28 * 24 * 3600)
+        )
+        days_7_ago = time.strftime(
+            "%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 7 * 24 * 3600)
+        )
         with get_db() as conn:
             cur = conn.cursor()
 
@@ -436,8 +455,7 @@ def insights(user=Depends(get_current_user)):
                 WHERE a.user_id = ?
                   AND sb.scope = 'best_all'
                   AND sb.distance_m IN (5000, 10000)
-                """
-                ,
+                """,
                 (user["id"],),
             )
             pb_all: Dict[int, Dict[str, object]] = {}
@@ -543,7 +561,11 @@ def insights(user=Depends(get_current_user)):
                 est_10k = riegel(segment_best[5000], 5000, 10000)
             elif 10000 in segment_best:
                 est_5k = riegel(segment_best[10000], 10000, 5000)
-            elif best_source and best_source.get("distance_m") and best_source.get("moving_s"):
+            elif (
+                best_source
+                and best_source.get("distance_m")
+                and best_source.get("moving_s")
+            ):
                 # Fallback estimate: riegel from best VDOT-eligible full run.
                 d1 = float(best_source["distance_m"])
                 t1 = float(best_source["moving_s"])
@@ -605,8 +627,12 @@ def insights(user=Depends(get_current_user)):
                     {"week": week, "load": float(moving_s) * float(avg_hr_norm)}
                 )
             weekly_fatigue_sorted = list(reversed(weekly_fatigue))
-            last_week_load = weekly_fatigue_sorted[-1]["load"] if weekly_fatigue_sorted else None
-            last_4 = weekly_fatigue_sorted[-4:] if len(weekly_fatigue_sorted) >= 1 else []
+            last_week_load = (
+                weekly_fatigue_sorted[-1]["load"] if weekly_fatigue_sorted else None
+            )
+            last_4 = (
+                weekly_fatigue_sorted[-4:] if len(weekly_fatigue_sorted) >= 1 else []
+            )
             fatigue_4w_avg = (
                 sum(w["load"] for w in last_4) / len(last_4) if last_4 else None
             )
@@ -741,7 +767,9 @@ def insights_daily(user=Depends(get_current_user)):
 def insights_context(payload: InsightsContextRequest, user=Depends(get_current_user)):
     if not db_exists():
         return {"db": "missing"}
-    occurred_at = payload.occurred_at or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    occurred_at = payload.occurred_at or time.strftime(
+        "%Y-%m-%dT%H:%M:%SZ", time.gmtime()
+    )
     with get_db() as conn:
         cur = conn.cursor()
         cur.execute(
@@ -770,7 +798,9 @@ def _parse_dt(value: str | None) -> datetime | None:
         return None
 
 
-def _trend_label(value: float | None, better_lower: bool, threshold: float = 0.5) -> str:
+def _trend_label(
+    value: float | None, better_lower: bool, threshold: float = 0.5
+) -> str:
     if value is None:
         return "unknown"
     if abs(value) < threshold:
@@ -992,7 +1022,9 @@ def _maybe_compact_memory(conn, user_id: int):
     existing_summary = None
     if isinstance(summary, dict):
         existing_summary = summary.get("summary")
-    summary_payload, model, err = _call_openai_memory_summary(existing_summary, turns_text)
+    summary_payload, model, err = _call_openai_memory_summary(
+        existing_summary, turns_text
+    )
     if summary_payload:
         summary_payload["model"] = model
         summary_payload["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -1306,7 +1338,9 @@ def insights_evaluate(payload: InsightsEvaluateRequest, user=Depends(get_current
                 question = prompt.get("question")
                 answer = response.get("answer")
                 if question or answer:
-                    turns.append({"question": str(question or ""), "answer": str(answer or "")})
+                    turns.append(
+                        {"question": str(question or ""), "answer": str(answer or "")}
+                    )
             history_text = _format_turns(turns) if turns else None
         except Exception:
             history_text = None
@@ -1322,7 +1356,9 @@ def insights_evaluate(payload: InsightsEvaluateRequest, user=Depends(get_current
         ]
         for label, days in windows:
             start_dt = now_dt - timedelta(days=days)
-            window_summaries[label] = _summarize_window(conn, user["id"], start_dt, now_dt)
+            window_summaries[label] = _summarize_window(
+                conn, user["id"], start_dt, now_dt
+            )
         if requested_days:
             start_dt = now_dt - timedelta(days=requested_days)
             window_summaries["requested"] = _summarize_window(
@@ -1348,17 +1384,27 @@ def insights_evaluate(payload: InsightsEvaluateRequest, user=Depends(get_current
 
     if dist_28d_km is None or dist_28d_km == 0:
         recommendations.append("Start with an easy 20–30 min run or walk today.")
-        recommendations.append("Aim for 2–3 short sessions this week to rebuild consistency.")
+        recommendations.append(
+            "Aim for 2–3 short sessions this week to rebuild consistency."
+        )
     else:
         if dist_7d_km == 0:
-            recommendations.append("You haven't run this week — do an easy 20–40 min run today.")
+            recommendations.append(
+                "You haven't run this week — do an easy 20–40 min run today."
+            )
         trend = _trend_label(pace_trend, better_lower=True, threshold=0.5)
         if trend == "improving":
-            recommendations.append("Keep one quality session and one long easy run this week.")
+            recommendations.append(
+                "Keep one quality session and one long easy run this week."
+            )
         elif trend == "declining":
-            recommendations.append("Prioritize recovery: keep runs easy and add one rest day.")
+            recommendations.append(
+                "Prioritize recovery: keep runs easy and add one rest day."
+            )
         else:
-            recommendations.append("Maintain volume with mostly easy runs and one moderate session.")
+            recommendations.append(
+                "Maintain volume with mostly easy runs and one moderate session."
+            )
 
     if not has_hr:
         follow_ups.append("Do you have HR data available? It improves trend accuracy.")
@@ -1424,12 +1470,16 @@ def insights_evaluate(payload: InsightsEvaluateRequest, user=Depends(get_current
             or llm_payload.get("predicted_10k")
             or predicted_10k_time_s
         )
-        recommendations = _coerce_list(llm_payload.get("recommendations"), limit=3) or recommendations
+        recommendations = (
+            _coerce_list(llm_payload.get("recommendations"), limit=3) or recommendations
+        )
         follow_ups = _coerce_list(llm_payload.get("follow_ups"), limit=3) or follow_ups
     elif llm_error and llm_error != "missing_api_key":
         logger.warning("insights_evaluate llm_error=%s model=%s", llm_error, model)
 
-    logger.info("insights_evaluate provider=%s model=%s", provider, model or "deterministic")
+    logger.info(
+        "insights_evaluate provider=%s model=%s", provider, model or "deterministic"
+    )
 
     response_payload = {
         "status": "ok",
@@ -1483,12 +1533,16 @@ def insights_evaluate(payload: InsightsEvaluateRequest, user=Depends(get_current
 
 
 @router.get("/insights/series", response_model=InsightsSeriesResponse)
-def insights_series(metric: str = "pace_trend", weeks: int = 52, user=Depends(get_current_user)):
+def insights_series(
+    metric: str = "pace_trend", weeks: int = 52, user=Depends(get_current_user)
+):
     if not db_exists():
         return {"db": "missing"}
     weeks = max(4, min(104, weeks))
     now = time.time()
-    start_cutoff = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - weeks * 7 * 24 * 3600))
+    start_cutoff = time.strftime(
+        "%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - weeks * 7 * 24 * 3600)
+    )
     series = []
     series_meta = None
     with get_db() as conn:
@@ -1517,7 +1571,16 @@ def insights_series(metric: str = "pace_trend", weeks: int = 52, user=Depends(ge
             )
             rows = list(reversed(cur.fetchall()))
             eff_values = []
-            for week, distance_m, moving_s, avg_pace_sec, avg_hr_norm, eff_index, monotony, strain in rows:
+            for (
+                week,
+                distance_m,
+                moving_s,
+                avg_pace_sec,
+                avg_hr_norm,
+                eff_index,
+                monotony,
+                strain,
+            ) in rows:
                 value = None
                 if metric == "pace_trend":
                     value = avg_pace_sec
@@ -1532,7 +1595,9 @@ def insights_series(metric: str = "pace_trend", weeks: int = 52, user=Depends(ge
                 elif metric == "volume":
                     value = (distance_m / 1000) if distance_m is not None else None
                 elif metric == "fatigue_load":
-                    value = (moving_s * avg_hr_norm) if (moving_s and avg_hr_norm) else None
+                    value = (
+                        (moving_s * avg_hr_norm) if (moving_s and avg_hr_norm) else None
+                    )
                 elif metric == "eff_trend_phr":
                     if avg_pace_sec and avg_hr_norm:
                         value = (1000 / avg_pace_sec) / avg_hr_norm
@@ -1545,7 +1610,12 @@ def insights_series(metric: str = "pace_trend", weeks: int = 52, user=Depends(ge
                 if valid:
                     best = max(valid)
                     series = [
-                        {"week": row["week"], "value": (row["value"] / best) * 100 if row["value"] else None}
+                        {
+                            "week": row["week"],
+                            "value": (row["value"] / best) * 100
+                            if row["value"]
+                            else None,
+                        }
                         for row in series
                     ]
 

@@ -24,7 +24,14 @@ def apply_schema_and_migrations(conn: sqlite3.Connection, root: Path) -> None:
                     raise
 
 
-def insert_stream(conn: sqlite3.Connection, source_id: int, activity_id: str, stream_type: str, data, user_id: int) -> None:
+def insert_stream(
+    conn: sqlite3.Connection,
+    source_id: int,
+    activity_id: str,
+    stream_type: str,
+    data,
+    user_id: int,
+) -> None:
     payload = json.dumps({"data": data})
     conn.execute(
         "INSERT INTO streams_raw(source_id, activity_id, stream_type, raw_json, user_id) VALUES(?,?,?,?,?)",
@@ -40,8 +47,12 @@ def build_fixture_db(db_path: Path) -> None:
     with sqlite3.connect(db_path) as conn:
         apply_schema_and_migrations(conn, root)
         conn.execute("INSERT INTO sources(id, name) VALUES(1, 'strava')")
-        conn.execute("INSERT INTO users(id, username, password_hash) VALUES(1, 'u1', 'x')")
-        conn.execute("INSERT INTO users(id, username, password_hash) VALUES(2, 'u2', 'x')")
+        conn.execute(
+            "INSERT INTO users(id, username, password_hash) VALUES(1, 'u1', 'x')"
+        )
+        conn.execute(
+            "INSERT INTO users(id, username, password_hash) VALUES(2, 'u2', 'x')"
+        )
 
         # Activity A: full streams
         activity_a = {

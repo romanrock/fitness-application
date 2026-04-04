@@ -22,7 +22,9 @@ def prompt_password() -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Reset a user's password (admin/local only).")
+    parser = argparse.ArgumentParser(
+        description="Reset a user's password (admin/local only)."
+    )
     parser.add_argument("username")
     parser.add_argument("--password")
     args = parser.parse_args()
@@ -43,7 +45,9 @@ def main() -> None:
         cur.execute("SELECT id FROM users WHERE username=?", (args.username,))
         row = cur.fetchone()
         if not row:
-            raise SystemExit("User not found. Use scripts/create_user.py to create the user.")
+            raise SystemExit(
+                "User not found. Use scripts/create_user.py to create the user."
+            )
         user_id = row[0]
         cur.execute("UPDATE users SET password_hash=? WHERE id=?", (pw_hash, user_id))
         try:

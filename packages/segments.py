@@ -3,7 +3,9 @@ from __future__ import annotations
 from typing import Dict, List, Optional, Tuple
 
 
-def sanitize_streams(time_s: List[float], dist_m: List[float]) -> Tuple[List[float], List[float]]:
+def sanitize_streams(
+    time_s: List[float], dist_m: List[float]
+) -> Tuple[List[float], List[float]]:
     """
     Make a monotonic distance stream suitable for rolling-segment search.
 
@@ -38,7 +40,9 @@ def sanitize_streams(time_s: List[float], dist_m: List[float]) -> Tuple[List[flo
     return out_t, out_d
 
 
-def best_segment_time(time_s: List[float], dist_m: List[float], target_m: float) -> Optional[float]:
+def best_segment_time(
+    time_s: List[float], dist_m: List[float], target_m: float
+) -> Optional[float]:
     """
     Fastest rolling elapsed-time window that covers target_m (meters).
 
@@ -86,11 +90,12 @@ def best_segment_time(time_s: List[float], dist_m: List[float], target_m: float)
     return best
 
 
-def compute_activity_segments(time_s: List[float], dist_m: List[float], targets_m: List[int]) -> Dict[int, float]:
+def compute_activity_segments(
+    time_s: List[float], dist_m: List[float], targets_m: List[int]
+) -> Dict[int, float]:
     out: Dict[int, float] = {}
     for target in targets_m:
         best = best_segment_time(time_s, dist_m, float(target))
         if best is not None:
             out[int(target)] = float(best)
     return out
-

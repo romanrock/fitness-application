@@ -38,9 +38,13 @@ def compute_vdot(distance_m: float, time_s: float) -> Optional[float]:
     if not distance_m or not time_s:
         return None
     v_m_min = (distance_m / time_s) * 60.0
-    vo2 = -4.60 + 0.182258 * v_m_min + 0.000104 * (v_m_min ** 2)
+    vo2 = -4.60 + 0.182258 * v_m_min + 0.000104 * (v_m_min**2)
     t_min = time_s / 60.0
-    pct = 0.8 + 0.1894393 * (2.718281828 ** (-0.012778 * t_min)) + 0.2989558 * (2.718281828 ** (-0.1932605 * t_min))
+    pct = (
+        0.8
+        + 0.1894393 * (2.718281828 ** (-0.012778 * t_min))
+        + 0.2989558 * (2.718281828 ** (-0.1932605 * t_min))
+    )
     if pct == 0:
         return None
     return vo2 / pct

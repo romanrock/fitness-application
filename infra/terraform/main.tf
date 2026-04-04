@@ -123,7 +123,7 @@ resource "aws_iam_role_policy" "fitness_secrets" {
 
 resource "aws_instance" "fitness" {
   ami                    = "ami-0737d2d50c7fece1b"
-  instance_type          = "t3.micro"
+  instance_type          = "t3.small"
   subnet_id              = "subnet-0faf0f70ee483264b"
   vpc_security_group_ids = [aws_security_group.fitness.id]
   iam_instance_profile   = aws_iam_instance_profile.fitness.name

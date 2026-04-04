@@ -71,16 +71,34 @@ def read_header(csv_path: Path) -> list[str]:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Import CSV exports into Postgres using COPY.")
-    p.add_argument("--csv-dir", required=True, help="Directory containing <table>.csv files.")
-    p.add_argument("--db-url", default=os.getenv("FITNESS_DB_URL", ""), help="Postgres URL; defaults to FITNESS_DB_URL.")
-    p.add_argument("--truncate", action="store_true", help="TRUNCATE target tables before import (destructive).")
-    p.add_argument("--no-derived", action="store_true", help="Skip importing derived tables (activities*, segments_best).")
+    p = argparse.ArgumentParser(
+        description="Import CSV exports into Postgres using COPY."
+    )
+    p.add_argument(
+        "--csv-dir", required=True, help="Directory containing <table>.csv files."
+    )
+    p.add_argument(
+        "--db-url",
+        default=os.getenv("FITNESS_DB_URL", ""),
+        help="Postgres URL; defaults to FITNESS_DB_URL.",
+    )
+    p.add_argument(
+        "--truncate",
+        action="store_true",
+        help="TRUNCATE target tables before import (destructive).",
+    )
+    p.add_argument(
+        "--no-derived",
+        action="store_true",
+        help="Skip importing derived tables (activities*, segments_best).",
+    )
     args = p.parse_args()
 
     db_url = args.db_url
     if not db_url or not db_url.startswith("postgres"):
-        raise SystemExit("Set --db-url (postgresql://...) or FITNESS_DB_URL before importing.")
+        raise SystemExit(
+            "Set --db-url (postgresql://...) or FITNESS_DB_URL before importing."
+        )
 
     csv_dir = Path(args.csv_dir).expanduser().resolve()
     if not csv_dir.exists():
@@ -90,7 +108,18 @@ def main() -> None:
 
     order = IMPORT_ORDER[:]
     if args.no_derived:
-        order = [t for t in order if t not in {"activities", "activities_calc", "activities_norm", "activity_details_run", "segments_best"}]
+        order = [
+            t
+            for t in order
+            if t
+            not in {
+                "activities",
+                "activities_calc",
+                "activities_norm",
+                "activity_details_run",
+                "segments_best",
+            }
+        ]
 
     with psycopg2.connect(db_url) as conn:
         conn.autocommit = False
@@ -98,7 +127,11 @@ def main() -> None:
             if args.truncate:
                 # Reverse order and CASCADE to satisfy FKs.
                 for t in reversed(order):
-                    cur.execute(sql.SQL("TRUNCATE TABLE {} RESTART IDENTITY CASCADE").format(sql.Identifier(t)))
+                    cur.execute(
+                        sql.SQL("TRUNCATE TABLE {} RESTART IDENTITY CASCADE").format(
+                            sql.Identifier(t)
+                        )
+                    )
 
             imported = 0
             for t in order:
@@ -108,7 +141,9 @@ def main() -> None:
                 cols = read_header(csv_path)
                 if not cols:
                     continue
-                copy_stmt = sql.SQL("COPY {} ({}) FROM STDIN WITH (FORMAT CSV, HEADER TRUE)").format(
+                copy_stmt = sql.SQL(
+                    "COPY {} ({}) FROM STDIN WITH (FORMAT CSV, HEADER TRUE)"
+                ).format(
                     sql.Identifier(t),
                     sql.SQL(", ").join(sql.Identifier(c) for c in cols),
                 )
