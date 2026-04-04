@@ -1,0 +1,8 @@
+[lint]
+# Allow common patterns in scripts (sys.path manipulation before imports)
+select = ["E", "F", "W"]
+ignore = ["E402", "E501"]
+
+[lint.per-file-ignores]
+"scripts/*" = ["E402"]
+"tests/*" = ["E402", "F811"]
