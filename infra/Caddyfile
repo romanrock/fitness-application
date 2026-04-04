@@ -1,5 +1,6 @@
 {$DOMAIN} {
   encode gzip
+  reverse_proxy /mgc/api/* mgc-api:8001
   reverse_proxy /api/* api:8000
   reverse_proxy /api api:8000
   reverse_proxy web:80

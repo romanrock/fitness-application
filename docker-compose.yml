@@ -84,6 +84,25 @@ services:
       - api
     restart: unless-stopped
 
+  mgc-api:
+    build:
+      context: /home/ec2-user/musselburgh-golf-club-xero
+      dockerfile: Dockerfile.api
+    container_name: mgc-api
+    volumes:
+      - /home/ec2-user/mgc-data:/data:ro
+    environment:
+      - MGC_DB_PATH=/data/warehouse.sqlite
+      - MGC_DATA_DIR=/data
+      - MGC_JWT_SECRET=${MGC_JWT_SECRET:-}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/mgc/api/health').read()\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    mem_limit: 128m
+
 volumes:
   caddy_data:
   caddy_config:

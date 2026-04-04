@@ -58,4 +58,5 @@ def run_ingestion_pipeline(use_lock: bool = True) -> bool:
             ok = _run_step("weather_import", [py, str(root / "services" / "ingestion" / "weather_import.py")]) and ok
             ok = _run_step("segments_import", [py, str(root / "services" / "ingestion" / "segments_import.py")]) and ok
         ok = _run_step("pipeline", [py, str(root / "services" / "processing" / "pipeline.py")]) and ok
+        ok = _run_step("metrics_weekly", [py, str(root / "scripts" / "rebuild_metrics_weekly.py")]) and ok
     return ok
