@@ -90,7 +90,7 @@ services:
       dockerfile: Dockerfile.api
     container_name: mgc-api
     volumes:
-      - /home/ec2-user/mgc-data:/data:ro
+      - /home/ec2-user/mgc-data:/data
     environment:
       - MGC_DB_PATH=/data/warehouse.sqlite
       - MGC_DATA_DIR=/data
