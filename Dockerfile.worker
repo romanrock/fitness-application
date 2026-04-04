@@ -8,6 +8,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . /app
+
+RUN adduser --disabled-password --gecos '' --uid 1000 appuser \
+    && chown -R appuser:appuser /app
+USER appuser
+
 ENV RUN_MODE=prod
 
 CMD ["python", "scripts/run_worker.py"]
